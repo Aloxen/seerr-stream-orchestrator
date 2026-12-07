@@ -650,7 +650,10 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
             mediaType="movie"
             media={data.mediaInfo}
             tmdbId={data.id}
-            onUpdate={() => revalidate()}
+            onUpdate={() => {
+              revalidate();
+              window.dispatchEvent(new Event('orchestrator:refresh'));
+            }}
           />
           {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
             (settings.currentSettings.movie4kEnabled &&

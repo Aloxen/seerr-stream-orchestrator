@@ -65,6 +65,11 @@ export interface TautulliSettings {
   externalUrl?: string;
 }
 
+export interface OrchestratorSettings {
+  enabled: boolean;
+  url: string;
+}
+
 export interface DVRSettings {
   id: number;
   name: string;
@@ -383,6 +388,7 @@ export interface AllSettings {
   plex: PlexSettings;
   jellyfin: JellyfinSettings;
   tautulli: TautulliSettings;
+  orchestrator: OrchestratorSettings;
   radarr: RadarrSettings[];
   sonarr: SonarrSettings[];
   public: PublicSettings;
@@ -457,6 +463,10 @@ class Settings {
         apiKey: '',
       },
       tautulli: {},
+      orchestrator: {
+        enabled: true,
+        url: process.env.ORCHESTRATOR_URL || 'http://192.168.178.218:8000',
+      },
       metadataSettings: {
         tv: MetadataProviderType.TMDB,
         anime: MetadataProviderType.TMDB,
@@ -673,6 +683,14 @@ class Settings {
 
   set tautulli(data: TautulliSettings) {
     this.data.tautulli = mergeSettings(this.data.tautulli, data);
+  }
+
+  get orchestrator(): OrchestratorSettings {
+    return this.data.orchestrator;
+  }
+
+  set orchestrator(data: OrchestratorSettings) {
+    this.data.orchestrator = mergeSettings(this.data.orchestrator, data);
   }
 
   get metadataSettings(): MetadataSettings {

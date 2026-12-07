@@ -4,6 +4,7 @@ import SearchInput from '@app/components/Layout/SearchInput';
 import Sidebar from '@app/components/Layout/Sidebar';
 import UserDropdown from '@app/components/Layout/UserDropdown';
 import UserWarnings from '@app/components/Layout/UserWarnings';
+import OrchestratorWidget from '@app/components/OrchestratorWidget';
 import useLocale from '@app/hooks/useLocale';
 import useSettings from '@app/hooks/useSettings';
 import { useUser } from '@app/hooks/useUser';
@@ -132,6 +133,7 @@ const Layout = ({ children }: LayoutProps) => {
           </div>
         </main>
       </div>
+      <OrchestratorWidget />
     </div>
   );
 };

@@ -8,6 +8,7 @@ import Modal from '@app/components/Common/Modal';
 import PageTitle from '@app/components/Common/PageTitle';
 import OverrideRuleModal from '@app/components/Settings/OverrideRule/OverrideRuleModal';
 import OverrideRuleTiles from '@app/components/Settings/OverrideRule/OverrideRuleTiles';
+import OrchestratorSettings from '@app/components/Settings/OrchestratorSettings';
 import RadarrModal from '@app/components/Settings/RadarrModal';
 import SonarrModal from '@app/components/Settings/SonarrModal';
 import globalMessages from '@app/i18n/globalMessages';
@@ -553,6 +554,7 @@ const SettingsServices = () => {
           sonarrServices={sonarrData}
         />
       )}
+      <OrchestratorSettings />
     </>
   );
 };

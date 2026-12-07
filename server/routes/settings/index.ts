@@ -42,6 +42,7 @@ import { URL } from 'url';
 import { z } from 'zod';
 import metadataRoutes from './metadata';
 import notificationRoutes from './notifications';
+import orchestratorSettingsRoutes from './orchestrator';
 import radarrRoutes from './radarr';
 import sonarrRoutes from './sonarr';
 
@@ -52,6 +53,7 @@ settingsRoutes.use('/radarr', radarrRoutes);
 settingsRoutes.use('/sonarr', sonarrRoutes);
 settingsRoutes.use('/discover', discoverSettingRoutes);
 settingsRoutes.use('/metadatas', metadataRoutes);
+settingsRoutes.use('/orchestrator', orchestratorSettingsRoutes);
 
 const libraryUpdateSchema = z.object({
   enabled: z.boolean(),

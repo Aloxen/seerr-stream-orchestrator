@@ -2,7 +2,8 @@
 /node_modules
 /.pnp
 .pnp.js
-
+graphify-out/
+.agents/
 # testing
 /coverage
 lcov.info
