@@ -2,10 +2,13 @@ services:
   seerr:
     build:
       context: .
-      dockerfile: Dockerfile.local
+      dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
       - 5055:5055
+    environment:
+      - NODE_ENV=production
+      - TZ=${TZ:-Europe/Berlin}
+      - ORCHESTRATOR_URL=${ORCHESTRATOR_URL:-http://192.168.178.218:8000}
     volumes:
-      - .:/app:rw,cached
-      - /app/node_modules
-      - /app/.next
+      - ${SEERR_CONFIG_DIR:-/opt/seerr/config}:/app/config

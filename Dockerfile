@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM dhi.io/node:22-alpine3.24-dev@sha256:31a9f092cdf2d7e2eddebf5d80494341daa7efe344f6f5aebce01a5b19ad9944 AS base
 ARG SOURCE_DATE_EPOCH
 
