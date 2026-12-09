@@ -1,8 +1,11 @@
 services:
   seerr:
+    image: 192.168.1.50:5000/seerr:latest
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        COMMIT_TAG: ${COMMIT_TAG:-dev}
     restart: unless-stopped
     ports:
       - 5055:5055
