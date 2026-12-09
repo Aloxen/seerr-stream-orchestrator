@@ -1,6 +1,6 @@
 services:
   seerr:
-    image: 192.168.1.50:5000/seerr:latest
+    image: ${IMAGE_REF}
     build:
       context: .
       dockerfile: Dockerfile
