@@ -118,6 +118,15 @@ orchestratorRoutes.post<{ tmdbId: string }>(
     })
 );
 
+orchestratorRoutes.post<{ tmdbId: string }>(
+  '/requests/:tmdbId/blacklist',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'POST',
+      path: `/api/v1/requests/${encodeURIComponent(req.params.tmdbId)}/blacklist`,
+    })
+);
+
 orchestratorRoutes.delete<{ tmdbId: string }>(
   '/requests/:tmdbId',
   (req, res, next) =>

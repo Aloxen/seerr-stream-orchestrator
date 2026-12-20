@@ -31,8 +31,10 @@ import globalMessages from '@app/i18n/globalMessages';
 import ErrorPage from '@app/pages/_error';
 import { sortCrewPriority } from '@app/utils/creditHelpers';
 import defineMessages from '@app/utils/defineMessages';
+import { grabDifferentRelease } from '@app/utils/orchestratorActions';
 import { mediaRefreshInterval } from '@app/utils/refreshIntervalHelper';
 import {
+  ArrowPathIcon,
   ArrowRightCircleIcon,
   CloudIcon,
   CogIcon,
@@ -113,6 +115,10 @@ const messages = defineMessages('components.MovieDetails', {
   watchlistError: 'Something went wrong. Please try again.',
   removefromwatchlist: 'Remove From Watchlist',
   addtowatchlist: 'Add To Watchlist',
+  grabdifferentrelease: 'Grab different release',
+  grabdifferentreleasesuccess:
+    'Current release blacklisted. Searching for a new release…',
+  grabdifferentreleaseerror: 'Failed to grab a different release.',
 });
 
 interface MovieDetailsProps {
@@ -136,6 +142,7 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
   const [isBlocklistUpdating, setIsBlocklistUpdating] =
     useState<boolean>(false);
   const [showBlocklistModal, setShowBlocklistModal] = useState(false);
+  const [isGrabbingDifferent, setIsGrabbingDifferent] = useState(false);
   const { addToast } = useToasts();
   const sawDownload = useRef(false);
 
@@ -454,6 +461,26 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
     type: 'or',
   });
 
+  const onClickGrabDifferentRelease = async () => {
+    if (isGrabbingDifferent) return;
+    setIsGrabbingDifferent(true);
+    try {
+      await grabDifferentRelease(data.id, data.mediaInfo?.id);
+      addToast(intl.formatMessage(messages.grabdifferentreleasesuccess), {
+        appearance: 'success',
+        autoDismiss: true,
+      });
+      revalidate();
+    } catch {
+      addToast(intl.formatMessage(messages.grabdifferentreleaseerror), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
+    } finally {
+      setIsGrabbingDifferent(false);
+    }
+  };
+
   return (
     <div
       className="media-page"
@@ -655,6 +682,25 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
               window.dispatchEvent(new Event('orchestrator:refresh'));
             }}
           />
+          {data.mediaInfo?.status === MediaStatus.AVAILABLE &&
+            hasPermission(Permission.MANAGE_REQUESTS) && (
+              <Tooltip
+                content={intl.formatMessage(messages.grabdifferentrelease)}
+              >
+                <Button
+                  buttonType="ghost"
+                  disabled={isGrabbingDifferent}
+                  onClick={onClickGrabDifferentRelease}
+                  className="ml-2 first:ml-0"
+                >
+                  {isGrabbingDifferent ? (
+                    <Spinner className="!mr-0" />
+                  ) : (
+                    <ArrowPathIcon className="!mr-0" />
+                  )}
+                </Button>
+              </Tooltip>
+            )}
           {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
             (settings.currentSettings.movie4kEnabled &&
               hasPermission(

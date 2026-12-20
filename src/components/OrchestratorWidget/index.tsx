@@ -8,6 +8,7 @@ import type {
 } from './types';
 import { Permission, useUser } from '@app/hooks/useUser';
 import defineMessages from '@app/utils/defineMessages';
+import { grabDifferentRelease } from '@app/utils/orchestratorActions';
 import {
   ArrowLeftIcon,
   ArrowPathIcon,
@@ -66,6 +67,7 @@ const messages = defineMessages('components.OrchestratorWidget', {
   rdRefill: 'refills in {seconds}s',
   nextAttempt: 'Next automatic attempt: {time}',
   viewMovie: 'Open movie page',
+  grabDifferentRelease: 'Grab different release',
 });
 
 const ACTIVE_STATES = new Set<OrchestratorState>([
@@ -395,6 +397,22 @@ const OrchestratorWidget = () => {
     }
   };
 
+  const handleGrabDifferent = async (tmdbId: number) => {
+    setActionPending(true);
+    setActionError(null);
+    try {
+      await grabDifferentRelease(tmdbId);
+      await Promise.all([mutateDetail(), mutateRequests()]);
+    } catch (err) {
+      const msg = axios.isAxiosError(err)
+        ? err.response?.data?.message || err.message
+        : 'Failed to grab different release';
+      setActionError(String(msg));
+    } finally {
+      setActionPending(false);
+    }
+  };
+
   const handleRemove = async (tmdbId: number) => {
     setActionPending(true);
     setActionError(null);
@@ -562,6 +580,17 @@ const OrchestratorWidget = () => {
                 </dd>
               </div>
             </dl>
+            {hasPermission(Permission.MANAGE_REQUESTS) && (
+              <button
+                type="button"
+                disabled={actionPending}
+                onClick={() => handleGrabDifferent(item.tmdb_id)}
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+              >
+                <ArrowPathIcon className="h-3.5 w-3.5" />
+                <span>{intl.formatMessage(messages.grabDifferentRelease)}</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -808,11 +837,14 @@ const OrchestratorWidget = () => {
                 {recentRequests.map((req) => {
                   const tone = statusBadgeStyle(req.state);
                   return (
-                    <li key={`${req.radarr_id}-${req.tmdb_id}`}>
+                    <li
+                      key={`${req.radarr_id}-${req.tmdb_id}`}
+                      className="flex items-center gap-1.5"
+                    >
                       <button
                         type="button"
                         onClick={() => handleSelectItem(req.tmdb_id)}
-                        className="flex w-full items-center justify-between gap-2.5 rounded-lg border border-gray-700/80 bg-gray-900/60 px-3 py-2 text-left transition hover:border-indigo-500/60 hover:bg-gray-900"
+                        className="flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-lg border border-gray-700/80 bg-gray-900/60 px-3 py-2 text-left transition hover:border-indigo-500/60 hover:bg-gray-900"
                       >
                         <span className="min-w-0 truncate text-xs font-medium text-gray-100">
                           {req.year ? `${req.title} (${req.year})` : req.title}
@@ -826,6 +858,23 @@ const OrchestratorWidget = () => {
                           <span>{getStateLabel(req.state)}</span>
                         </span>
                       </button>
+                      {req.state === 'available' &&
+                        hasPermission(Permission.MANAGE_REQUESTS) && (
+                          <button
+                            type="button"
+                            disabled={actionPending}
+                            onClick={() => handleGrabDifferent(req.tmdb_id)}
+                            title={intl.formatMessage(
+                              messages.grabDifferentRelease
+                            )}
+                            aria-label={intl.formatMessage(
+                              messages.grabDifferentRelease
+                            )}
+                            className="flex-shrink-0 rounded-lg border border-gray-700/80 bg-gray-900/60 p-2 text-gray-300 transition hover:border-indigo-500/60 hover:bg-gray-900 hover:text-white disabled:opacity-50"
+                          >
+                            <ArrowPathIcon className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                     </li>
                   );
                 })}
