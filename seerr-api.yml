@@ -8425,6 +8425,20 @@ paths:
       responses:
         '200':
           description: Retry scheduled
+  /orchestrator/requests/{tmdbId}/blacklist:
+    post:
+      summary: Blacklist the current release for a Stream Orchestrator request
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Current release blacklisted
   /orchestrator/requests/{tmdbId}:
     delete:
       summary: Dismiss or delete a Stream Orchestrator request
