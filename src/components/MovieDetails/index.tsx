@@ -18,6 +18,8 @@ import ExternalLinkBlock from '@app/components/ExternalLinkBlock';
 import IssueModal from '@app/components/IssueModal';
 import ManageSlideOver from '@app/components/ManageSlideOver';
 import MediaSlider from '@app/components/MediaSlider';
+import GrabDifferentReleaseModal from '@app/components/OrchestratorWidget/GrabDifferentReleaseModal';
+import type { OrchestratorRequestOptions } from '@app/components/OrchestratorWidget/types';
 import PersonCard from '@app/components/PersonCard';
 import RequestButton from '@app/components/RequestButton';
 import Slider from '@app/components/Slider';
@@ -143,6 +145,7 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
     useState<boolean>(false);
   const [showBlocklistModal, setShowBlocklistModal] = useState(false);
   const [isGrabbingDifferent, setIsGrabbingDifferent] = useState(false);
+  const [showGrabModal, setShowGrabModal] = useState(false);
   const { addToast } = useToasts();
   const sawDownload = useRef(false);
 
@@ -461,11 +464,13 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
     type: 'or',
   });
 
-  const onClickGrabDifferentRelease = async () => {
+  const onClickGrabDifferentRelease = async (
+    options: OrchestratorRequestOptions
+  ) => {
     if (isGrabbingDifferent) return;
     setIsGrabbingDifferent(true);
     try {
-      await grabDifferentRelease(data.id, data.mediaInfo?.id);
+      await grabDifferentRelease(data.id, data.mediaInfo?.id, options);
       addToast(intl.formatMessage(messages.grabdifferentreleasesuccess), {
         appearance: 'success',
         autoDismiss: true,
@@ -508,6 +513,15 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
         </div>
       )}
       <PageTitle title={data.title} />
+      <GrabDifferentReleaseModal
+        show={showGrabModal}
+        title={intl.formatMessage(messages.grabdifferentrelease)}
+        subTitle={data.title}
+        tmdbId={data.id}
+        isRegrab
+        onCancel={() => setShowGrabModal(false)}
+        onConfirm={onClickGrabDifferentRelease}
+      />
       <IssueModal
         onCancel={() => setShowIssueModal(false)}
         show={showIssueModal}
@@ -690,7 +704,7 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
                 <Button
                   buttonType="ghost"
                   disabled={isGrabbingDifferent}
-                  onClick={onClickGrabDifferentRelease}
+                  onClick={() => setShowGrabModal(true)}
                   className="ml-2 first:ml-0"
                 >
                   {isGrabbingDifferent ? (

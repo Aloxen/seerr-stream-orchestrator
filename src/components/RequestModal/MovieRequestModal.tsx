@@ -3,10 +3,13 @@ import Modal from '@app/components/Common/Modal';
 import type { RequestOverrides } from '@app/components/RequestModal/AdvancedRequester';
 import AdvancedRequester from '@app/components/RequestModal/AdvancedRequester';
 import QuotaDisplay from '@app/components/RequestModal/QuotaDisplay';
+import OrchestratorOptionsSection from '@app/components/OrchestratorWidget/OrchestratorOptionsSection';
+import type { OrchestratorRequestOptions } from '@app/components/OrchestratorWidget/types';
 import useToasts from '@app/hooks/useToasts';
 import { useUser } from '@app/hooks/useUser';
 import globalMessages from '@app/i18n/globalMessages';
 import defineMessages from '@app/utils/defineMessages';
+import { saveRequestOptions } from '@app/utils/orchestratorActions';
 import { MediaStatus } from '@server/constants/media';
 import type { MediaRequest } from '@server/entity/MediaRequest';
 import type { NonFunctionProperties } from '@server/interfaces/api/common';
@@ -57,6 +60,8 @@ const MovieRequestModal = ({
   const [isUpdating, setIsUpdating] = useState(false);
   const [requestOverrides, setRequestOverrides] =
     useState<RequestOverrides | null>(null);
+  const [orchestratorOptions, setOrchestratorOptions] =
+    useState<OrchestratorRequestOptions>({ skip_size_check: false });
   const { addToast } = useToasts();
   const { data, error } = useSWR<MovieDetails>(`/api/v1/movie/${tmdbId}`, {
     revalidateOnMount: true,
@@ -89,6 +94,15 @@ const MovieRequestModal = ({
           userId: requestOverrides.user?.id,
           tags: requestOverrides.tags,
         };
+      }
+      if (data?.id) {
+        try {
+          await saveRequestOptions(data.id, orchestratorOptions, {
+            mediaType: 'movie',
+          });
+        } catch {
+          // Best-effort: still allow standard Seerr request to proceed
+        }
       }
       const response = await axios.post<MediaRequest>('/api/v1/request', {
         mediaId: data?.id,
@@ -135,6 +149,7 @@ const MovieRequestModal = ({
     }
   }, [
     requestOverrides,
+    orchestratorOptions,
     data?.id,
     data?.title,
     is4k,
@@ -376,6 +391,11 @@ const MovieRequestModal = ({
           }}
         />
       )}
+      <OrchestratorOptionsSection
+        options={orchestratorOptions}
+        onChange={setOrchestratorOptions}
+        disabled={isUpdating}
+      />
     </Modal>
   );
 };

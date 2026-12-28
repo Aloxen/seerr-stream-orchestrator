@@ -8,7 +8,12 @@ export type OrchestratorState =
   | 'available'
   | 'waiting'
   | 'failed'
+  | 'partially_failed'
   | 'dismissed';
+
+export interface OrchestratorRequestOptions {
+  skip_size_check: boolean;
+}
 
 export interface OrchestratorProgress {
   step: string;
@@ -52,6 +57,10 @@ export interface OrchestratorRequestSummary {
   next_attempt_at: string | null;
   created_at: string;
   updated_at: string;
+  media_type?: 'movie' | 'tv';
+  season_number?: number | null;
+  download_mode?: 'season_pack' | 'episodes' | null;
+  options?: OrchestratorRequestOptions | null;
 }
 
 export interface OrchestratorStatusResponse {
@@ -66,6 +75,10 @@ export interface OrchestratorStatusResponse {
   download_details?: OrchestratorDownloadDetails | null;
   events: OrchestratorEvent[];
   next_attempt_at: string | null;
+  media_type?: 'movie' | 'tv';
+  season_number?: number | null;
+  download_mode?: 'season_pack' | 'episodes' | null;
+  options?: OrchestratorRequestOptions | null;
 }
 
 export interface OrchestratorRateLimit {
@@ -83,4 +96,53 @@ export interface OrchestratorAdminSettings {
   reconcile_interval_s: number;
   rd_rate_limit_per_min: number;
   max_parallel_probes: number;
+}
+
+export interface BlacklistSummary {
+  tmdb_id: number;
+  count: number;
+  entries: {
+    title: string;
+    info_hash: string | null;
+    size: number | null;
+    season_number: number | null;
+    episode_number: number | null;
+    created_at: string;
+  }[];
+}
+
+export interface SeriesEpisodeOverview {
+  episode_number: number;
+  episode_id: number;
+  title: string;
+  air_date_utc: string | null;
+  monitored: boolean;
+  has_file: boolean;
+  status: string;
+  failure_reason?: string | null;
+  progress?: Partial<OrchestratorProgress> | null;
+  download_details?: OrchestratorDownloadDetails | null;
+}
+
+export interface SeriesSeasonOverview {
+  season_number: number;
+  state: string;
+  download_mode: 'season_pack' | 'episodes' | null;
+  message_de: string | null;
+  failure_reason: string | null;
+  progress: Partial<OrchestratorProgress> | null;
+  episode_count: number;
+  downloaded_count: number;
+  episodes: SeriesEpisodeOverview[];
+}
+
+export interface SeriesOverviewResponse {
+  tmdb_id: number;
+  sonarr_id: number;
+  tvdb_id: number | null;
+  title: string;
+  year: number | null;
+  default_season: number;
+  blacklist_count: number;
+  seasons: SeriesSeasonOverview[];
 }

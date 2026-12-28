@@ -1,7 +1,10 @@
+import EpisodeOverviewModal from '@app/components/EpisodeOverviewModal';
+import GrabDifferentReleaseModal from './GrabDifferentReleaseModal';
 import OrchestratorIcon from './OrchestratorIcon';
 import type {
   OrchestratorAdminSettings,
   OrchestratorRateLimit,
+  OrchestratorRequestOptions,
   OrchestratorRequestSummary,
   OrchestratorState,
   OrchestratorStatusResponse,
@@ -130,7 +133,7 @@ function statusBadgeStyle(state: OrchestratorState): {
       pill: 'bg-red-500/15 text-red-300 ring-red-500/30',
     };
   }
-  if (state === 'waiting') {
+  if (state === 'waiting' || state === 'partially_failed') {
     return {
       dot: 'bg-amber-400',
       pill: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
@@ -175,6 +178,15 @@ const OrchestratorWidget = () => {
   const [deleteFromRadarr, setDeleteFromRadarr] = useState(false);
   const [actionPending, setActionPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [grabModalTarget, setGrabModalTarget] = useState<{
+    tmdbId: number;
+    title: string;
+  } | null>(null);
+  const [seriesOverviewTarget, setSeriesOverviewTarget] = useState<{
+    tmdbId: number;
+    title: string;
+    seasonNumber?: number | null;
+  } | null>(null);
 
   const prevRouteMovieIdRef = useRef<number | null>(null);
 
@@ -331,6 +343,8 @@ const OrchestratorWidget = () => {
           return intl.formatMessage(messages.statusWaiting);
         case 'failed':
           return intl.formatMessage(messages.statusFailed);
+        case 'partially_failed':
+          return 'Partial';
         case 'dismissed':
           return intl.formatMessage(messages.statusDismissed);
       }
@@ -397,11 +411,14 @@ const OrchestratorWidget = () => {
     }
   };
 
-  const handleGrabDifferent = async (tmdbId: number) => {
+  const handleGrabDifferentConfirm = async (
+    tmdbId: number,
+    options: OrchestratorRequestOptions
+  ) => {
     setActionPending(true);
     setActionError(null);
     try {
-      await grabDifferentRelease(tmdbId);
+      await grabDifferentRelease(tmdbId, undefined, options);
       await Promise.all([mutateDetail(), mutateRequests()]);
     } catch (err) {
       const msg = axios.isAxiosError(err)
@@ -584,7 +601,12 @@ const OrchestratorWidget = () => {
               <button
                 type="button"
                 disabled={actionPending}
-                onClick={() => handleGrabDifferent(item.tmdb_id)}
+                onClick={() =>
+                  setGrabModalTarget({
+                    tmdbId: item.tmdb_id,
+                    title: item.title,
+                  })
+                }
                 className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
               >
                 <ArrowPathIcon className="h-3.5 w-3.5" />
@@ -838,16 +860,31 @@ const OrchestratorWidget = () => {
                   const tone = statusBadgeStyle(req.state);
                   return (
                     <li
-                      key={`${req.radarr_id}-${req.tmdb_id}`}
+                      key={`${req.media_type ?? 'movie'}-${req.radarr_id}-${req.tmdb_id}-${req.season_number ?? 0}`}
                       className="flex items-center gap-1.5"
                     >
                       <button
                         type="button"
-                        onClick={() => handleSelectItem(req.tmdb_id)}
+                        onClick={() =>
+                          req.media_type === 'tv'
+                            ? setSeriesOverviewTarget({
+                                tmdbId: req.tmdb_id,
+                                title: req.title,
+                                seasonNumber: req.season_number,
+                              })
+                            : handleSelectItem(req.tmdb_id)
+                        }
                         className="flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-lg border border-gray-700/80 bg-gray-900/60 px-3 py-2 text-left transition hover:border-indigo-500/60 hover:bg-gray-900"
                       >
-                        <span className="min-w-0 truncate text-xs font-medium text-gray-100">
-                          {req.year ? `${req.title} (${req.year})` : req.title}
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          {req.media_type === 'tv' && (
+                            <span className="flex-shrink-0 rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-indigo-300">
+                              TV
+                            </span>
+                          )}
+                          <span className="min-w-0 truncate text-xs font-medium text-gray-100">
+                            {req.year ? `${req.title} (${req.year})` : req.title}
+                          </span>
                         </span>
                         <span
                           className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${tone.pill}`}
@@ -859,11 +896,17 @@ const OrchestratorWidget = () => {
                         </span>
                       </button>
                       {req.state === 'available' &&
+                        req.media_type !== 'tv' &&
                         hasPermission(Permission.MANAGE_REQUESTS) && (
                           <button
                             type="button"
                             disabled={actionPending}
-                            onClick={() => handleGrabDifferent(req.tmdb_id)}
+                            onClick={() =>
+                              setGrabModalTarget({
+                                tmdbId: req.tmdb_id,
+                                title: req.title,
+                              })
+                            }
                             title={intl.formatMessage(
                               messages.grabDifferentRelease
                             )}
@@ -922,6 +965,28 @@ const OrchestratorWidget = () => {
           </span>
         )}
       </button>
+      {grabModalTarget && (
+        <GrabDifferentReleaseModal
+          show={Boolean(grabModalTarget)}
+          title={intl.formatMessage(messages.grabDifferentRelease)}
+          subTitle={grabModalTarget.title}
+          tmdbId={grabModalTarget.tmdbId}
+          isRegrab
+          onCancel={() => setGrabModalTarget(null)}
+          onConfirm={(opts) =>
+            handleGrabDifferentConfirm(grabModalTarget.tmdbId, opts)
+          }
+        />
+      )}
+      {seriesOverviewTarget && (
+        <EpisodeOverviewModal
+          show={Boolean(seriesOverviewTarget)}
+          tmdbId={seriesOverviewTarget.tmdbId}
+          title={seriesOverviewTarget.title}
+          initialSeason={seriesOverviewTarget.seasonNumber}
+          onClose={() => setSeriesOverviewTarget(null)}
+        />
+      )}
     </div>
   );
 };

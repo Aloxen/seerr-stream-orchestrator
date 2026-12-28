@@ -16,6 +16,7 @@ import StatusBadgeMini from '@app/components/Common/StatusBadgeMini';
 import Tag from '@app/components/Common/Tag';
 import Tooltip from '@app/components/Common/Tooltip';
 import ExternalLinkBlock from '@app/components/ExternalLinkBlock';
+import EpisodeOverviewModal from '@app/components/EpisodeOverviewModal';
 import IssueModal from '@app/components/IssueModal';
 import ManageSlideOver from '@app/components/ManageSlideOver';
 import MediaSlider from '@app/components/MediaSlider';
@@ -130,6 +131,7 @@ const TvDetails = ({ tv }: TvDetailsProps) => {
   const intl = useIntl();
   const { locale } = useLocale();
   const [showRequestModal, setShowRequestModal] = useState(false);
+  const [showEpisodeOverview, setShowEpisodeOverview] = useState(false);
   const [showManager, setShowManager] = useState(false);
   const [showIssueModal, setShowIssueModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
@@ -548,8 +550,15 @@ const TvDetails = ({ tv }: TvDetailsProps) => {
         onComplete={() => {
           revalidate();
           setShowRequestModal(false);
+          window.dispatchEvent(new Event('orchestrator:refresh'));
         }}
         onCancel={() => setShowRequestModal(false)}
+      />
+      <EpisodeOverviewModal
+        show={showEpisodeOverview}
+        tmdbId={data.id}
+        title={data.name}
+        onClose={() => setShowEpisodeOverview(false)}
       />
       <ManageSlideOver
         data={data}
@@ -704,12 +713,26 @@ const TvDetails = ({ tv }: TvDetailsProps) => {
           </div>
           <RequestButton
             mediaType="tv"
-            onUpdate={() => revalidate()}
+            onUpdate={() => {
+              revalidate();
+              window.dispatchEvent(new Event('orchestrator:refresh'));
+            }}
             tmdbId={data?.id}
             media={data?.mediaInfo}
             isShowComplete={isComplete}
             is4kShowComplete={is4kComplete}
           />
+          {data.mediaInfo && (
+            <Tooltip content="Episode Overview">
+              <Button
+                buttonType="ghost"
+                onClick={() => setShowEpisodeOverview(true)}
+                className="ml-2 first:ml-0"
+              >
+                Episodes
+              </Button>
+            </Tooltip>
+          )}
           {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
             data.mediaInfo?.status === MediaStatus.PARTIALLY_AVAILABLE ||
             (settings.currentSettings.series4kEnabled &&

@@ -3,6 +3,8 @@ import Badge from '@app/components/Common/Badge';
 import Modal from '@app/components/Common/Modal';
 import type { RequestOverrides } from '@app/components/RequestModal/AdvancedRequester';
 import AdvancedRequester from '@app/components/RequestModal/AdvancedRequester';
+import OrchestratorOptionsSection from '@app/components/OrchestratorWidget/OrchestratorOptionsSection';
+import type { OrchestratorRequestOptions } from '@app/components/OrchestratorWidget/types';
 import QuotaDisplay from '@app/components/RequestModal/QuotaDisplay';
 import SearchByNameModal from '@app/components/RequestModal/SearchByNameModal';
 import useSettings from '@app/hooks/useSettings';
@@ -10,6 +12,10 @@ import useToasts from '@app/hooks/useToasts';
 import { useUser } from '@app/hooks/useUser';
 import globalMessages from '@app/i18n/globalMessages';
 import defineMessages from '@app/utils/defineMessages';
+import {
+  saveRequestOptions,
+  triggerSeriesSeasonGrab,
+} from '@app/utils/orchestratorActions';
 import { ANIME_KEYWORD_ID } from '@server/api/themoviedb/constants';
 import { MediaRequestStatus, MediaStatus } from '@server/constants/media';
 import type { MediaRequest } from '@server/entity/MediaRequest';
@@ -79,6 +85,8 @@ const TvRequestModal = ({
   const { data, error } = useSWR<TvDetails>(`/api/v1/tv/${tmdbId}`);
   const [requestOverrides, setRequestOverrides] =
     useState<RequestOverrides | null>(null);
+  const [orchestratorOptions, setOrchestratorOptions] =
+    useState<OrchestratorRequestOptions>({ skip_size_check: false });
   const [selectedSeasons, setSelectedSeasons] = useState<number[]>(
     editRequest ? editingSeasons : []
   );
@@ -205,6 +213,24 @@ const TvRequestModal = ({
           tags: requestOverrides.tags,
         };
       }
+      const requestedSeasonsList = settings.currentSettings
+        .partialRequestsEnabled
+        ? selectedSeasons.sort((a, b) => a - b)
+        : getAllSeasons().filter(
+            (season) => !getAllRequestedSeasons().includes(season)
+          );
+      if (data?.id) {
+        for (const sNum of requestedSeasonsList) {
+          try {
+            await saveRequestOptions(data.id, orchestratorOptions, {
+              mediaType: 'tv',
+              seasonNumber: sNum,
+            });
+          } catch {
+            // Best-effort
+          }
+        }
+      }
       const response = await axios.post<MediaRequest | { message: string }>(
         '/api/v1/request',
         {
@@ -213,17 +239,27 @@ const TvRequestModal = ({
           mediaType: 'tv',
           is4k,
           ignoreQuota: requestOverrides?.ignoreQuota,
-          seasons: settings.currentSettings.partialRequestsEnabled
-            ? selectedSeasons.sort((a, b) => a - b)
-            : getAllSeasons().filter(
-                (season) => !getAllRequestedSeasons().includes(season)
-              ),
+          seasons: requestedSeasonsList,
           ...overrideParams,
         }
       );
       mutate('/api/v1/request?filter=all&take=10&sort=modified&skip=0');
 
       if (response.data && 'media' in response.data) {
+        if (data?.id) {
+          for (const sNum of requestedSeasonsList) {
+            try {
+              await triggerSeriesSeasonGrab(
+                data.id,
+                sNum,
+                orchestratorOptions
+              );
+            } catch {
+              // Best-effort: reconcile loop will pick it up if Sonarr is still adding the series
+            }
+          }
+        }
+        window.dispatchEvent(new Event('orchestrator:refresh'));
         if (onComplete) {
           onComplete(response.data.media.status);
         }
@@ -762,6 +798,10 @@ const TvRequestModal = ({
           }
         />
       )}
+      <OrchestratorOptionsSection
+        options={orchestratorOptions}
+        onChange={setOrchestratorOptions}
+      />
     </Modal>
   );
 };

@@ -8426,6 +8426,29 @@ paths:
         '200':
           description: Retry scheduled
   /orchestrator/requests/{tmdbId}/blacklist:
+    get:
+      summary: Get manual blacklist entries for a movie or series
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: seasonNumber
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: episodeNumber
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Blacklist summary
     post:
       summary: Blacklist the current release for a Stream Orchestrator request
       tags:
@@ -8439,6 +8462,185 @@ paths:
       responses:
         '200':
           description: Current release blacklisted
+    delete:
+      summary: Clear manual blacklist entries for a movie or series
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: seasonNumber
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: episodeNumber
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Blacklist cleared
+  /orchestrator/requests/{tmdbId}/options:
+    put:
+      summary: Set orchestrator options before submitting a request
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                media_type:
+                  type: string
+                season_number:
+                  type: integer
+                  nullable: true
+                episode_number:
+                  type: integer
+                  nullable: true
+                skip_size_check:
+                  type: boolean
+      responses:
+        '200':
+          description: Options saved
+  /orchestrator/series/{tmdbId}/overview:
+    get:
+      summary: Get series season and episode download overview
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Series overview payload
+  /orchestrator/series/{tmdbId}/seasons/{season}/grab:
+    post:
+      summary: Trigger season grab in the orchestrator
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: season
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                skip_size_check:
+                  type: boolean
+                  nullable: true
+      responses:
+        '200':
+          description: Season grab scheduled
+  /orchestrator/series/{tmdbId}/seasons/{season}/episodes/{episode}/grab:
+    post:
+      summary: Grab or re-grab a single episode
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: season
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: episode
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                skip_size_check:
+                  type: boolean
+                regrab:
+                  type: boolean
+      responses:
+        '200':
+          description: Episode grab scheduled
+  /orchestrator/series/{tmdbId}/blacklist:
+    post:
+      summary: Blacklist current release for a series/season/episode
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: seasonNumber
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: episodeNumber
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Blacklisted
+    delete:
+      summary: Clear manual blacklist entries for a series/season/episode
+      tags:
+        - orchestrator
+      parameters:
+        - in: path
+          name: tmdbId
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: seasonNumber
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: episodeNumber
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Blacklist cleared
   /orchestrator/requests/{tmdbId}:
     delete:
       summary: Dismiss or delete a Stream Orchestrator request

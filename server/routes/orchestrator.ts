@@ -127,6 +127,97 @@ orchestratorRoutes.post<{ tmdbId: string }>(
     })
 );
 
+orchestratorRoutes.get<{ tmdbId: string }>(
+  '/requests/:tmdbId/blacklist',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'GET',
+      path: `/api/v1/requests/${encodeURIComponent(req.params.tmdbId)}/blacklist`,
+      params: {
+        ...(req.query.seasonNumber ? { seasonNumber: req.query.seasonNumber } : {}),
+        ...(req.query.episodeNumber ? { episodeNumber: req.query.episodeNumber } : {}),
+      },
+    })
+);
+
+orchestratorRoutes.delete<{ tmdbId: string }>(
+  '/requests/:tmdbId/blacklist',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'DELETE',
+      path: `/api/v1/requests/${encodeURIComponent(req.params.tmdbId)}/blacklist`,
+      params: {
+        ...(req.query.seasonNumber ? { seasonNumber: req.query.seasonNumber } : {}),
+        ...(req.query.episodeNumber ? { episodeNumber: req.query.episodeNumber } : {}),
+      },
+    })
+);
+
+orchestratorRoutes.put<{ tmdbId: string }>(
+  '/requests/:tmdbId/options',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'PUT',
+      path: `/api/v1/requests/${encodeURIComponent(req.params.tmdbId)}/options`,
+      data: req.body,
+    })
+);
+
+orchestratorRoutes.get<{ tmdbId: string }>(
+  '/series/:tmdbId/overview',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'GET',
+      path: `/api/v1/series/${encodeURIComponent(req.params.tmdbId)}/overview`,
+    })
+);
+
+orchestratorRoutes.post<{ tmdbId: string; season: string }>(
+  '/series/:tmdbId/seasons/:season/grab',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'POST',
+      path: `/api/v1/series/${encodeURIComponent(req.params.tmdbId)}/seasons/${encodeURIComponent(req.params.season)}/grab`,
+      data: req.body,
+    })
+);
+
+orchestratorRoutes.post<{ tmdbId: string; season: string; episode: string }>(
+  '/series/:tmdbId/seasons/:season/episodes/:episode/grab',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'POST',
+      path: `/api/v1/series/${encodeURIComponent(req.params.tmdbId)}/seasons/${encodeURIComponent(req.params.season)}/episodes/${encodeURIComponent(req.params.episode)}/grab`,
+      data: req.body,
+    })
+);
+
+orchestratorRoutes.post<{ tmdbId: string }>(
+  '/series/:tmdbId/blacklist',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'POST',
+      path: `/api/v1/series/${encodeURIComponent(req.params.tmdbId)}/blacklist`,
+      params: {
+        ...(req.query.seasonNumber ? { seasonNumber: req.query.seasonNumber } : {}),
+        ...(req.query.episodeNumber ? { episodeNumber: req.query.episodeNumber } : {}),
+      },
+    })
+);
+
+orchestratorRoutes.delete<{ tmdbId: string }>(
+  '/series/:tmdbId/blacklist',
+  (req, res, next) =>
+    forwardToOrchestrator(req, res, next, {
+      method: 'DELETE',
+      path: `/api/v1/series/${encodeURIComponent(req.params.tmdbId)}/blacklist`,
+      params: {
+        ...(req.query.seasonNumber ? { seasonNumber: req.query.seasonNumber } : {}),
+        ...(req.query.episodeNumber ? { episodeNumber: req.query.episodeNumber } : {}),
+      },
+    })
+);
+
 orchestratorRoutes.delete<{ tmdbId: string }>(
   '/requests/:tmdbId',
   (req, res, next) =>
