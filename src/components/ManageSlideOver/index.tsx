@@ -7,11 +7,13 @@ import Tooltip from '@app/components/Common/Tooltip';
 import DownloadBlock from '@app/components/DownloadBlock';
 import IssueBlock from '@app/components/IssueBlock';
 import RequestBlock from '@app/components/RequestBlock';
+import type { BlacklistSummary } from '@app/components/OrchestratorWidget/types';
 import useSettings from '@app/hooks/useSettings';
 import useToasts from '@app/hooks/useToasts';
 import { Permission, useUser } from '@app/hooks/useUser';
 import globalMessages from '@app/i18n/globalMessages';
 import defineMessages from '@app/utils/defineMessages';
+import { clearBlacklist } from '@app/utils/orchestratorActions';
 import { Bars4Icon, ServerIcon } from '@heroicons/react/24/outline';
 import {
   CheckCircleIcon,
@@ -219,6 +221,32 @@ const ManageSlideOver = ({
         }),
       });
       revalidate();
+    }
+  };
+
+  const { data: blacklist, mutate: mutateBlacklist } =
+    useSWR<BlacklistSummary>(
+      show ? `/api/v1/orchestrator/requests/${data.id}/blacklist` : null,
+      async (url: string) => {
+        const resp = await axios.get<BlacklistSummary>(url);
+        return resp.data;
+      },
+      { shouldRetryOnError: false }
+    );
+
+  const handleClearOrchestratorBlacklist = async () => {
+    try {
+      const result = await clearBlacklist(data.id);
+      await mutateBlacklist();
+      addToast(
+        `Cleared ${result.deleted_releases} blacklisted release(s) and ${result.deleted_hashes} hash(es).`,
+        { appearance: 'success', autoDismiss: true }
+      );
+    } catch {
+      addToast('Failed to clear orchestrator blacklist.', {
+        appearance: 'error',
+        autoDismiss: true,
+      });
     }
   };
 
@@ -714,6 +742,27 @@ const ManageSlideOver = ({
                       </span>
                     </Button>
                   )}
+                <div>
+                  <ConfirmButton
+                    onClick={() => handleClearOrchestratorBlacklist()}
+                    confirmText={intl.formatMessage(globalMessages.areyousure)}
+                    className="w-full"
+                  >
+                    <TrashIcon />
+                    <span>
+                      Clear Orchestrator Blacklist
+                      {blacklist && blacklist.count > 0
+                        ? ` (${blacklist.count})`
+                        : ''}
+                    </span>
+                  </ConfirmButton>
+                  <div className="mt-2 text-xs text-gray-400">
+                    Removes manual blacklist entries for this{' '}
+                    {mediaType === 'movie' ? 'movie' : 'series'} so previously
+                    skipped releases can be grabbed again. Fake, infringing, and
+                    dead torrent verdicts are preserved.
+                  </div>
+                </div>
                 <div>
                   <ConfirmButton
                     onClick={() => deleteMedia()}
