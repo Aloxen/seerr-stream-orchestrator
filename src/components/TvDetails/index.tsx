@@ -722,17 +722,15 @@ const TvDetails = ({ tv }: TvDetailsProps) => {
             isShowComplete={isComplete}
             is4kShowComplete={is4kComplete}
           />
-          {data.mediaInfo && (
-            <Tooltip content="Episode Overview">
-              <Button
-                buttonType="ghost"
-                onClick={() => setShowEpisodeOverview(true)}
-                className="ml-2 first:ml-0"
-              >
-                Episodes
-              </Button>
-            </Tooltip>
-          )}
+          <Tooltip content="Episode Overview">
+            <Button
+              buttonType="ghost"
+              onClick={() => setShowEpisodeOverview(true)}
+              className="ml-2 first:ml-0"
+            >
+              Episodes
+            </Button>
+          </Tooltip>
           {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
             data.mediaInfo?.status === MediaStatus.PARTIALLY_AVAILABLE ||
             (settings.currentSettings.series4kEnabled &&
